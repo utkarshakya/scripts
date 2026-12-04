@@ -1,5 +1,7 @@
 # Data Toolbox
 
+> 📂 Back to the [main README](../README.md)
+
 Small utilities for converting data files and splitting large JSON payloads into manageable chunks.
 
 ## Included Tools

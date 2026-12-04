@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from typing import Dict, List, Optional, Tuple
@@ -30,6 +31,35 @@ ROOT_MARKERS = (
 def fail(message: str, code: int = 1) -> None:
     print(message, file=sys.stderr)
     sys.exit(code)
+
+
+def find_adb() -> Optional[str]:
+    """Locate adb: PATH first, then ANDROID_SDK_ROOT / ANDROID_HOME,
+    then the default SDK install location for the current OS."""
+    found = shutil.which("adb")
+    if found:
+        return found
+
+    exe = "adb.exe" if os.name == "nt" else "adb"
+    candidates = []
+
+    sdk = os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
+    if sdk:
+        candidates.append(Path(sdk) / "platform-tools" / exe)
+
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA")
+        if local:
+            candidates.append(Path(local) / "Android" / "Sdk" / "platform-tools" / exe)
+    elif sys.platform == "darwin":
+        candidates.append(Path.home() / "Library" / "Android" / "sdk" / "platform-tools" / exe)
+    else:
+        candidates.append(Path.home() / "Android" / "Sdk" / "platform-tools" / exe)
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
 
 
 def find_project_root(start_dir: Path) -> Path:
@@ -182,9 +212,16 @@ def cmd_rename(project_root: Path, build_type_filter: Optional[str]) -> None:
 
 def cmd_install(project_root: Path, build_type_filter: Optional[str]) -> None:
     latest = get_latest_apk(project_root, build_type_filter)
+    adb = find_adb()
+    if not adb:
+        fail(
+            "adb not found. Install Android SDK Platform Tools and ensure adb is "
+            "on your PATH, or set ANDROID_HOME / ANDROID_SDK_ROOT.\n"
+            "https://developer.android.com/tools/releases/platform-tools"
+        )
     print(f"Installing: {latest['path']}")
     try:
-        result = subprocess.run(["adb", "install", "-r", str(latest["path"])], check=False)
+        result = subprocess.run([adb, "install", "-r", str(latest["path"])], check=False)
         sys.exit(result.returncode)
     except OSError as exc:
         fail(f"Failed to run adb: {exc}")

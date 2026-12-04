@@ -1,6 +1,10 @@
-# Local configuration file (IPs and port history)
-# Managed automatically by the script. DO NOT DELETE if you want to keep your logs.
+# Runtime data (logs, devices.json) lives in the OS per-user data dir:
+#   Windows: %LOCALAPPDATA%\adb-manager
+#   macOS  : ~/Library/Application Support/adb-manager
+#   Linux  : ~/.local/state/adb-manager
+# These names are ignored here only in case an old version recreates them.
 *.log
+devices.json
 
 # Python
 __pycache__/

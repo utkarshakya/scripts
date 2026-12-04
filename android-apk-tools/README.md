@@ -1,24 +1,34 @@
 # Android APK Tools (`apk-tools`)
 
-A global, cross-platform (macOS, Windows, Linux) Python CLI utility to locate, open, rename, and install the latest built Android `.apk` in any React Native, Expo, Flutter, or native Android project.
+> 📂 Back to the [main README](../README.md)
+
+A cross-platform (Windows, macOS, Linux) Python CLI to locate, open, rename, and install the latest built Android `.apk` in any React Native, Expo, Flutter, or native Android project.
 
 ## Installation
 
-Zero external dependencies (Python 3.8+ standard library only).
+Zero external dependencies (Python 3.8+ standard library only) and **zero build steps** — this project is scripts only. No `pip install`, no packaging, so no `build/`, `dist/`, or `*.egg-info/` folders are ever created in the project.
 
-### Option 1: `pip` / `pipx` (macOS, Windows, Linux)
+### Run directly
 
 ```bash
-pip install -e .
-# or
-pipx install .
+python apk_tools.py path
 ```
 
-### Option 2: Direct Symlink (macOS / Linux)
+### Global command via shim
+
+**Windows** — `apk-tools.cmd` is already on your PATH (`~/.local/bin`), pointing at this script:
+
+```powershell
+apk-tools path
+```
+
+If you move the repo, edit the path inside `~/.local/bin/apk-tools.cmd`.
+
+**macOS / Linux** — symlink the provided shim:
 
 ```bash
-chmod +x apk_tools.py
-ln -sf "$(pwd)/apk_tools.py" ~/.local/bin/apk-tools
+chmod +x apk-tools.sh
+ln -sf "$(pwd)/apk-tools.sh" ~/.local/bin/apk-tools
 ```
 
 ## Usage
@@ -38,6 +48,19 @@ apk-tools install              # Install the latest APK via `adb install -r`
 - `--release` — Filter to release APKs only
 - `--dir <path>` — Target a specific project directory instead of the current working directory
 - `-h, --help` — Show help
+
+## adb discovery (`install`)
+
+`adb` is located automatically, in order:
+
+1. `PATH`
+2. `$ANDROID_SDK_ROOT` / `$ANDROID_HOME` → `platform-tools/`
+3. Default SDK locations:
+   - Windows: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`
+   - macOS: `~/Library/Android/sdk/platform-tools/adb`
+   - Linux: `~/Android/Sdk/platform-tools/adb`
+
+If none is found, install instructions are printed and the command exits non-zero.
 
 ## Supported Project Layouts
 

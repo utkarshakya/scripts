@@ -1,15 +1,16 @@
 # Universal Script Runner
 
+> 📂 Back to the [main README](../README.md)
+
 A powerful, cross-platform tool to run scripts on multiple files in a folder. Supports Python, Node.js, Shell, PowerShell, and custom commands with an intuitive interactive interface.
 
 ## 🌟 Features
 
-- **Interactive & CLI Modes**: Choose between guided prompts or command-line automation
-- **Smart Script Detection**: Automatically detects interactive scripts and warns you
+- **Interactive & CLI Modes**: Guided prompts when run with no flags, full CLI for automation
 - **Flexible Argument System**: Use `{FILE}` placeholder to position file path anywhere in your command
-- **Multiple Execution Modes**: Capture, Pass-through, and Interactive modes for different scenarios
+- **Two Execution Modes**: Capture (batch, summarized) and Pass-through (live terminal)
 - **Cross-Platform**: Works on Windows, Linux, and macOS
-- **Beautiful UI**: Colored output, progress bars, and rich formatting (when enhanced mode is enabled)
+- **Optional rich UI**: Colored output and progress bars when `rich` is installed; plain-text fallback otherwise
 - **Robust Error Handling**: Timeouts, detailed error messages, and execution summaries
 
 ---
@@ -17,7 +18,7 @@ A powerful, cross-platform tool to run scripts on multiple files in a folder. Su
 ## 📦 Installation
 
 ### Prerequisites
-- Python 3.6 or higher
+- Python 3.8 or higher
 
 ### First Run
 Simply run the script:
@@ -25,14 +26,7 @@ Simply run the script:
 python universal_runner.py
 ```
 
-On first run, it will ask if you want to install enhanced packages for a better experience:
-- `questionary` - Interactive prompts
-- `rich` - Colored output and progress bars
-- `click` - CLI argument parsing
-
-**You can choose to:**
-- Install them (recommended) - Better UI and features
-- Skip them - Script works in basic mode with limited formatting
+**Zero dependencies required.** The script uses only the standard library. If the optional [`rich`](https://github.com/Textualize/rich) package is already installed, output gets colors and progress bars; if not, it falls back to plain text automatically. Nothing is ever installed or uninstalled by the script.
 
 ---
 
@@ -45,14 +39,14 @@ Just run the script and follow the prompts:
 python universal_runner.py
 ```
 
-The script will guide you through:
-1. Select target folder
-2. Choose file pattern (*.csv, *.txt, etc.)
-3. Enable/disable recursive search
-4. Select script type or enter custom command
-5. Configure execution options
-6. Preview and confirm
-7. Execute with real-time progress
+The script will guide you through (5 prompts, in order):
+1. Folder path
+2. Command to run (use `{FILE}` as placeholder)
+3. File pattern (default `*`)
+4. Recursive search? (y/n)
+5. Show live output? (y/n) — `y` = pass-through, `n` = capture
+
+Then it executes immediately.
 
 ### CLI Mode (For Automation)
 
@@ -138,7 +132,7 @@ print(f"Analyzing {args.file_path} in {args.mode} mode")
 
 **Using the {FILE} Placeholder**:
 
-In interactive mode, when asked "Does your script need additional arguments?", say **Yes**, then enter:
+Enter the full command with `{FILE}` where the file path should go — in the "Command" prompt (interactive) or via `--script` (CLI):
 ```
 python analyze.py --mode=strict {FILE} --output=./results
 ```
@@ -252,14 +246,19 @@ if confirm.lower() == 'y':
 ```
 
 **What Happens**:
-1. Universal Script Runner **detects** the `input()` calls
-2. Shows a **warning panel** explaining the issue
-3. Offers options:
-   - **Cancel and modify script** (Recommended)
-   - Use **pass-through mode** (you can interact, but no progress tracking)
-   - Use **interactive mode** (one file at a time with pauses)
+The runner executes your script as-is for each file. In `capture` mode each `input()` will read from the runner's stdin (usually failing immediately in a batch), so a script that prompts will hang or fail.
 
-**Better Approach** (Recommended):
+**Recommended**: use pass-through mode so you can answer the prompts yourself:
+
+```bash
+python universal_runner.py \
+    --folder ./data \
+    --script "python interactive_process.py {FILE} John" \
+    --pattern "*.csv" \
+    --mode passthrough
+```
+
+**Better Approach** (Recommended): make the script non-interactive:
 ```python
 import sys
 
@@ -284,7 +283,7 @@ python universal_runner.py \
 
 ### Capture Mode (Default)
 - **Best for**: Non-interactive scripts
-- **Features**: Progress bars, output capture, summary statistics
+- **Features**: Output capture, summary statistics
 - **Use when**: Your script doesn't need user input
 
 ```bash
@@ -294,20 +293,13 @@ python universal_runner.py --folder ./data --script "python script.py" --mode ca
 ### Pass-Through Mode
 - **Best for**: Interactive scripts, real-time output
 - **Features**: Direct terminal access, real-time interaction
-- **Limitations**: No progress tracking, no output capture
+- **Limitations**: No output capture, no per-file summary
 
 ```bash
 python universal_runner.py --folder ./data --script "python script.py" --mode passthrough
 ```
 
-### Interactive Mode
-- **Best for**: Scripts needing different input per file
-- **Features**: Process one file at a time with pauses
-- **Use when**: You need to review output between files
-
-```bash
-python universal_runner.py --folder ./data --script "python script.py" --mode interactive
-```
+> Note: there is no third `interactive` mode — run the script without CLI flags to use the guided interactive *prompts* instead.
 
 ---
 
@@ -323,10 +315,9 @@ python universal_runner.py [OPTIONS]
 |--------|-------|-------------|---------|
 | `--folder` | `-f` | Target folder path | Required |
 | `--script` | `-s` | Script command to run | Required |
-| `--pattern` | `-p` | File pattern (e.g., *.csv) | `*.csv` |
+| `--pattern` | `-p` | File pattern (e.g., *.csv) | `*` |
 | `--recursive` | `-r` | Search in subfolders | `False` |
-| `--show-output` | | Show script output (first 5 lines) | `False` |
-| `--mode` | `-m` | Execution mode (capture/passthrough/interactive) | `capture` |
+| `--mode` | `-m` | Execution mode (`capture` or `passthrough`) | `capture` |
 
 ### Examples:
 
@@ -335,14 +326,13 @@ python universal_runner.py [OPTIONS]
 python universal_runner.py -f ./data -s "python process.py" -p "*.csv"
 ```
 
-**Recursive search with output**:
+**Recursive search**:
 ```bash
 python universal_runner.py \
     --folder ./documents \
     --script "python analyze.py" \
     --pattern "*.txt" \
-    --recursive \
-    --show-output
+    --recursive
 ```
 
 **With custom arguments**:
@@ -430,20 +420,10 @@ print(f"✅ Completed: {file_path}")
 
 ## 🧹 Cleanup
 
-After using the script, you can remove the installed dependencies:
+Nothing is installed by this script, so there is nothing to clean up. The only optional dependency is `rich` (colors/progress bars); remove it manually if you no longer want it:
 
-1. Complete your task
-2. At the end, the script will ask: "Would you like to uninstall these packages now?"
-3. Choose **Yes** to remove the packages and free up space (~2-5 MB)
-
-**What happens**:
-- Packages are removed from your system
-- Next time you run the script, it will use **basic mode**
-- The script still works, just with simpler interface
-
-**Manual cleanup**:
 ```bash
-pip uninstall questionary rich click -y
+pip uninstall rich -y
 ```
 
 ---
@@ -489,8 +469,7 @@ python universal_runner.py \
     --folder ./raw_data \
     --script "python clean_data.py {FILE}" \
     --pattern "*.csv" \
-    --recursive \
-    --show-output
+    --recursive
 ```
 
 ### Image Batch Processing
@@ -587,14 +566,8 @@ python universal_runner.py -f FOLDER -s "python script.py --flag {FILE}" -p "*.t
 # Recursive search
 python universal_runner.py -f FOLDER -s "python script.py" -p "*.json" -r
 
-# Show output
-python universal_runner.py -f FOLDER -s "python script.py" --show-output
-
 # Interactive scripts (pass-through)
 python universal_runner.py -f FOLDER -s "python script.py" -m passthrough
-
-# Cleanup packages
-# (prompted at end of execution, or manual: pip uninstall questionary rich click -y)
 ```
 
 ---
